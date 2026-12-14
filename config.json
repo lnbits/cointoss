@@ -1,0 +1,203 @@
+{
+  "name": "Coinflip",
+  "version": "0.1.0",
+  "short_description": "Bet sats on coinflips",
+  "tile": "/ext-assets/cointoss/assets/icon.gif",
+  "min_lnbits_version": "1.7.1",
+  "tags": [
+    "gambling"
+  ],
+  "contributors": [
+    {
+      "name": "arcbtc",
+      "uri": "https://github.com/arcbtc",
+      "role": "Contributor"
+    }
+  ],
+  "license": "MIT",
+  "paid_features": "Free to use, although 2% of any haircut charged will be pushed to LNbits team.",
+  "id": "cointoss",
+  "extension_type": "wasm",
+  "warning": "Requires LNbits dev d6c8ec177a5409874459ceaccc9b675a5bf65cfd. Paid games require a wallet-specific background grant. Gambling involves risk.",
+  "wasm": {
+    "module": "wasm/cointoss.wasm",
+    "wit": "wasm/cointoss.wit",
+    "world": "cointoss",
+    "exports": [
+      {
+        "name": "settings",
+        "visibility": "authenticated",
+        "sync": true
+      },
+      {
+        "name": "save-settings",
+        "visibility": "authenticated",
+        "sync": true
+      },
+      {
+        "name": "create-game",
+        "visibility": "authenticated",
+        "sync": true
+      },
+      {
+        "name": "reconcile",
+        "visibility": "authenticated",
+        "sync": true
+      },
+      {
+        "name": "show-game",
+        "visibility": "public",
+        "sync": true
+      },
+      {
+        "name": "join",
+        "visibility": "public",
+        "sync": true
+      },
+      {
+        "name": "status",
+        "visibility": "public",
+        "sync": true
+      },
+      {
+        "name": "paid",
+        "visibility": "event",
+        "sync": true
+      }
+    ]
+  },
+  "ui_routes": [
+    {
+      "path": "/cointoss",
+      "auth": "user",
+      "entrypoint": "ui/index.html"
+    },
+    {
+      "path": "/cointoss/{settings}/{game}",
+      "auth": "public",
+      "entrypoint": "ui/index.html",
+      "path_params": {
+        "game": "game",
+        "settings": "settings"
+      }
+    }
+  ],
+  "api_routes": [
+    {
+      "method": "GET",
+      "path": "/settings",
+      "export": "settings",
+      "auth": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/settings",
+      "export": "save-settings",
+      "auth": "user"
+    },
+    {
+      "method": "PUT",
+      "path": "/settings",
+      "export": "save-settings",
+      "auth": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/games",
+      "export": "create-game",
+      "auth": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/reconcile",
+      "export": "reconcile",
+      "auth": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/games/{game}",
+      "export": "show-game",
+      "auth": "public",
+      "ownerContext": {
+        "table": "games",
+        "idParam": "game"
+      },
+      "path_params": {
+        "game": "game"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/games/{game}/join",
+      "export": "join",
+      "auth": "public",
+      "ownerContext": {
+        "table": "games",
+        "idParam": "game"
+      },
+      "path_params": {
+        "game": "game"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/games/{game}/status",
+      "export": "status",
+      "auth": "public",
+      "ownerContext": {
+        "table": "games",
+        "idParam": "game"
+      },
+      "path_params": {
+        "game": "game"
+      }
+    }
+  ],
+  "events": {
+    "onInvoicePaid": "paid"
+  },
+  "permissions": [
+    {
+      "id": "ext.storage.read",
+      "description": "Read private game, ticket and settlement state."
+    },
+    {
+      "id": "ext.storage.write",
+      "description": "Record settings, games, entries and outgoing payment attempts."
+    },
+    {
+      "id": "wallet.list",
+      "description": "Select an owned Lightning wallet."
+    },
+    {
+      "id": "utils.basic",
+      "description": "Draw a winner using secure randomness and verify Lightning invoice amounts."
+    },
+    {
+      "id": "wallet.invoice_status",
+      "description": "Verify settlement against the game and ticket."
+    },
+    {
+      "id": "wallet.pay_invoice",
+      "description": "Validate LNURL-pay addresses before issuing a ticket."
+    },
+    {
+      "id": "wallet.pay_invoice_background",
+      "description": "Send winnings, late refunds and the disclosed share of the fee with an explicit wallet grant."
+    },
+    {
+      "id": "wallet.payments.refresh",
+      "description": "Reconcile an uncertain payout from the wallet owner's account."
+    },
+    {
+      "id": "wallet.create_invoice_public",
+      "description": "Create invoices for a game's fixed entry price.",
+      "policies": [
+        {
+          "table": "games",
+          "wallet_field": "wallet"
+        }
+      ]
+    }
+  ]
+}
