@@ -139,3 +139,29 @@ fn interrupted_and_pending_payments_never_resubmit() {
         assert_eq!(p.stage, state);
     }
 }
+
+#[test]
+fn only_confirmed_exact_invoices_admit_entries() {
+    use InvoiceState::{Failed, Paid, Pending};
+    assert_eq!(InvoiceState::from_status(true, false, false, 2000, 2), Paid);
+    assert_eq!(
+        InvoiceState::from_status(true, false, true, 2000, 2),
+        Failed
+    );
+    assert_eq!(
+        InvoiceState::from_status(false, false, true, 2000, 2),
+        Failed
+    );
+    assert_eq!(
+        InvoiceState::from_status(false, true, false, 2000, 2),
+        Pending
+    );
+    assert_eq!(
+        InvoiceState::from_status(true, true, false, 2000, 2),
+        Pending
+    );
+    assert_eq!(
+        InvoiceState::from_status(true, false, false, 1999, 2),
+        Pending
+    );
+}

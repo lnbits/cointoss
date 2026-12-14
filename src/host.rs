@@ -123,15 +123,18 @@ pub fn issue(g: &Game, addr: String) -> Result {
     )
 }
 
-pub fn settled(g: &Game, t: &Ticket) -> Result<bool> {
+pub fn settlement(g: &Game, t: &Ticket) -> InvoiceState {
     let status = wit::invoice_status(&wit::InvoiceStatusRequest {
         payment_hash: t.entry.hash.clone(),
         source_id: g.id.clone(),
     });
-    if status.failed {
-        return Err("Invoice failed.");
-    }
-    Ok(status.paid && !status.pending && status.amount_msat == (g.buy_in * 1000) as i64)
+    InvoiceState::from_status(
+        status.paid,
+        status.pending,
+        status.failed,
+        status.amount_msat,
+        g.buy_in,
+    )
 }
 
 // Only a verified settlement in an event/owner context may reach this function.

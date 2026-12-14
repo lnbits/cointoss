@@ -95,8 +95,10 @@ pub fn reconcile(v: Value) -> Result {
 }
 
 fn process(mut game: Game, ticket: Ticket) -> Result {
-    if !settled(&game, &ticket)? {
-        return Ok(json!({"status":"pending"}));
+    match settlement(&game, &ticket) {
+        InvoiceState::Pending => return Ok(json!({"status":"pending"})),
+        InvoiceState::Failed => return Ok(json!({"status":"failed"})),
+        InvoiceState::Paid => (),
     }
     let entry = ticket.entry;
     let late = game.admit(&entry, random)?;

@@ -446,9 +446,10 @@ return function render(_ctx, _cache) {
                           type: "text",
                           modelValue: _ctx.lnaddress,
                           "onUpdate:modelValue": $event => ((_ctx.lnaddress) = $event),
+                          disable: _ctx.busy,
                           onKeydown: _withKeys(_withModifiers(_ctx.joinGame, ["prevent"]), ["enter"]),
                           required: ""
-                        }, null, 8 /* PROPS */, ["modelValue", "onUpdate:modelValue", "onKeydown"]),
+                        }, null, 8 /* PROPS */, ["modelValue", "onUpdate:modelValue", "disable", "onKeydown"]),
                         _createVNode(_component_q_btn, {
                           outline: "",
                           class: "q-mt-lg",
@@ -602,6 +603,7 @@ const app = Vue.createApp({
     qr: {show: false},
     timer: null,
     checking: false,
+    statusError: false,
     payouts: [],
     offset: 0
   }),
@@ -728,9 +730,11 @@ const app = Vue.createApp({
       }
     },
     async getGame() {
+      const ticket = this.qr
       const game = await call(
         '/games/' + this.gameId + '?settings_id=' + this.settingsId
       )
+      if (ticket !== this.qr) return
       this.coinflip = game
       this.coinflipHaircut = game.haircut
       this.activeGame = true
@@ -738,18 +742,20 @@ const app = Vue.createApp({
       this.coinflipWinner = game.winner
     },
     async joinGame() {
-      if (this.busy) return
-      if (this.qr.receipt) {
+      if (this.busy || this.gameComplete) return
+      const address = this.lnaddress.trim().toLowerCase()
+      if (this.qr.receipt && !this.qr.paid && this.qr.address === address) {
         this.qr.show = true
         return
       }
       this.busy = true
       try {
         const invoice = await call('/games/' + this.gameId + '/join', 'POST', {
-          ln_address: this.lnaddress,
+          ln_address: address,
           settings_id: this.settingsId
         })
-        this.qr = {...invoice, show: true}
+        this.qr = {...invoice, address, show: true}
+        this.statusError = false
         await request({
           action: 'payment.subscribe',
           subscriptionId: 'entry',
@@ -764,28 +770,42 @@ const app = Vue.createApp({
     async check() {
       if (this.checking || this.gameComplete) return
       this.checking = true
+      const ticket = this.qr
       try {
-        if (!this.qr.receipt) {
+        if (!ticket.receipt) {
           await this.getGame()
+          this.statusError = false
           return
         }
         const res = await call('/games/' + this.gameId + '/status', 'POST', {
-          payment_hash: this.qr.payment_hash,
-          receipt: this.qr.receipt,
+          payment_hash: ticket.payment_hash,
+          receipt: ticket.receipt,
           settings_id: this.settingsId
         })
+        // A new entry may have replaced this invoice while the host was busy.
+        if (ticket !== this.qr) return
+        this.statusError = false
         if (res.status === 'pending') return
-        this.qr.show = false
-        if (res.status === 'paid') {
-          if (!this.qr.paid)
-            await notify('Invoice Paid! Waiting for more players...')
-          this.qr.paid = true
+        ticket.show = false
+        if (res.status === 'failed') {
+          this.qr = {show: false}
+          await notify(
+            'Invoice failed. Join again for a new invoice.',
+            'negative'
+          )
           return
         }
-        clearInterval(this.timer)
+        if (res.status === 'paid') {
+          if (!ticket.paid) {
+            ticket.paid = true
+            await notify('Invoice Paid! Waiting for more players...')
+          }
+          return
+        }
         this.coinflipWinner = res.winner
         this.gameComplete = res.status !== 'refund'
         if (res.status === 'refund') await this.getGame()
+        clearInterval(this.timer)
         const won = res.status === 'won'
         if (won) celebrate()
         if (won || res.status === 'refund') {
@@ -798,8 +818,10 @@ const app = Vue.createApp({
           )
         } else await notify('You lost! Good luck next time!', 'negative')
       } catch (error) {
-        clearInterval(this.timer)
-        report(error)
+        if (ticket === this.qr && !this.statusError) {
+          this.statusError = true
+          report(error)
+        }
       } finally {
         this.checking = false
       }

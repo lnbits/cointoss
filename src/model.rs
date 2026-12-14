@@ -131,6 +131,25 @@ impl Game {
     }
 }
 
+#[derive(Debug, PartialEq)]
+pub enum InvoiceState {
+    Pending,
+    Failed,
+    Paid,
+}
+
+impl InvoiceState {
+    pub fn from_status(paid: bool, pending: bool, failed: bool, msat: i64, buy_in: u64) -> Self {
+        if failed {
+            Self::Failed
+        } else if paid && !pending && msat == (buy_in * 1000) as i64 {
+            Self::Paid
+        } else {
+            Self::Pending
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 pub struct Ticket {
     pub game: String,

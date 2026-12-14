@@ -240,26 +240,100 @@ try {
         await delay(400)
         await page.screenshot({path: 'dist/' + name + '-public.png'})
         if (!legacy) {
-          const invoice = page.waitForResponse(
-            r => r.url().endsWith('/join') && r.request().method() === 'POST'
+          const button = ui.getByRole('button', {name: 'Join Coinflip'})
+          const close = ui.getByRole('button', {name: 'Close', exact: true})
+          const qr = ui.locator('canvas').first()
+          let issued = 0
+          page.on('request', r => {
+            if (r.url().endsWith('/join')) issued++
+          })
+          async function newEntry() {
+            const invoice = page.waitForResponse(
+              r => r.url().endsWith('/join') && r.request().method() === 'POST'
+            )
+            const socket = page.waitForEvent('websocket', ws =>
+              ws.url().includes('/payments/ws/')
+            )
+            await button.click()
+            const response = await invoice
+            const {data} = await response.json()
+            await qr.waitFor()
+            await socket
+            return {
+              ...data,
+              address: response.request().postDataJSON().ln_address
+            }
+          }
+
+          // Delay a reply from the original ticket until another address is
+          // displayed. Simulate an interrupted status check on the new one.
+          const release = Promise.withResolvers()
+          let delayedFirst = false
+          let interrupted = false
+          const delayed = page.waitForRequest(r => r.url().endsWith('/status'))
+          await page.route('**/status', async route => {
+            if (!delayedFirst) {
+              delayedFirst = true
+              const reply = await route.fetch()
+              await release.promise
+              await route.fulfill({
+                response: reply,
+                json: {ok: true, data: {status: 'failed'}}
+              })
+            } else if (!interrupted) {
+              interrupted = true
+              await route.fulfill({
+                json: {ok: false, error: 'Temporary status failure.'}
+              })
+            } else await route.continue()
+          })
+          const locked = Promise.withResolvers()
+          await page.route(
+            '**/join',
+            async route => {
+              locked.resolve(await ui.getByLabel('Your LNadress').isDisabled())
+              await route.continue()
+            },
+            {times: 1}
           )
-          const socket = page.waitForEvent('websocket', ws =>
-            ws.url().includes('/payments/ws/')
-          )
-          await ui.getByRole('button', {name: 'Join Coinflip'}).click()
-          const {data} = await (await invoice).json()
-          await ui.locator('canvas, svg').first().waitFor()
-          await socket
+          const first = await newEntry()
+          assert.equal(await locked.promise, true)
           await delay(400)
           await page.screenshot({path: 'dist/' + name + '-invoice.png'})
-          await pay(data.payment_request)
-          await page.getByText(/Invoice Paid!/).waitFor()
-          const final = await call(
-            '/games/' + fresh.id + '/join',
-            'POST',
-            {settings_id: s.id, ln_address: 'player@example.org'},
-            null
+          await close.click()
+          await qr.waitFor({state: 'hidden'})
+          await button.click()
+          await qr.waitFor()
+          assert.equal(issued, 1)
+          await close.click()
+          await qr.waitFor({state: 'hidden'})
+          const staleRequest = await delayed
+          assert.equal(
+            staleRequest.postDataJSON().payment_hash,
+            first.payment_hash
           )
+          await ui.getByLabel('Your LNadress').fill('changed@example.org')
+          const next = await newEntry()
+          assert.equal(next.address, 'changed@example.org')
+          assert.notEqual(next.payment_hash, first.payment_hash)
+          release.resolve()
+          await page
+            .getByText('Temporary status failure.', {exact: true})
+            .waitFor()
+          assert.ok(await qr.isVisible())
+          // The next poll must succeed even without a payment socket event.
+          await page.waitForResponse(
+            r =>
+              r.url().endsWith('/status') &&
+              r.request().postDataJSON().payment_hash === next.payment_hash
+          )
+          await pay(next.payment_request)
+          await page.getByText(/Invoice Paid!/).waitFor()
+          await qr.waitFor({state: 'hidden'})
+          const final = await newEntry()
+          assert.equal(issued, 3)
+          assert.equal(final.address, next.address)
+          assert.notEqual(final.payment_hash, next.payment_hash)
           await pay(final.payment_request)
           await ui.getByText('Game Complete', {exact: true}).waitFor()
           assert.deepEqual(errors, [])

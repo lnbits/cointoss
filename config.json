@@ -1,6 +1,6 @@
 {
   "name": "Coinflip",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "short_description": "Bet sats on coinflips",
   "tile": "/ext-assets/cointoss/assets/icon.gif",
   "min_lnbits_version": "1.7.1",

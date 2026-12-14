@@ -12,13 +12,13 @@ Create a paid game, share a link and accept Lightning invoices for a fixed numbe
 
 Use [LNbits dev d6c8ec177a5409874459ceaccc9b675a5bf65cfd](https://github.com/lnbits/lnbits/commit/d6c8ec177a5409874459ceaccc9b675a5bf65cfd). The project version on that commit is 1.7.1. **The released v1.7.1 tag is incompatible.** The server must support synchronized exports, immutable invoice bindings and source-bound invoice status. No compatible stable minimum has been verified.
 
-For a fresh installation on the specified build, use a WASM source referencing the verified cointoss-0.1.0.zip, its SHA-256 and the tagged config. Review the permissions in Extensions, install, activate and enable for your account. Existing Coinflip data is untouched. Development registry listing awaits a compatible core release.
+For a fresh installation on the specified build, use a WASM source referencing the verified cointoss-0.1.1.zip, its SHA-256 and the tagged config. Review the permissions in Extensions, install, activate and enable for your account. Existing Coinflip data is untouched. Development registry listing awaits a compatible core release.
 
 ## Configuration and payouts
 
 Enable Coinflip Games, select an owned Lightning wallet, choose a registration fee, player limit and maximum buy-in, then update settings. Review the wallet-specific payment prompt. External winners need external payments allowed. Set the per-payment grant to cover the maximum prize you intend to pay. This limit applies to each payment, with no total budget. A separate wallet funded for routing fees is recommended. Changing wallets disables new joins on games bound to the old wallet. Fees are fixed at creation.
 
-Create a game, enter its title, player count and buy-in, and open the public link. Each participant supplies a Lightning Address that can accept the prize and refund amounts. The QR dialog updates via the parent payment channel and a server status check. Addresses stay private except for the winning address, which is announced on the game page.
+Create a game, enter its title, player count and buy-in, and open the public link. Each participant supplies a Lightning Address that can accept the prize and refund amounts. Reopening the current unpaid entry for the same address shows the same invoice. Changing the address or joining again after payment creates a separate entry. Earlier invoices remain payable for their original addresses until expiry. The QR dialog updates via the parent payment channel and a server status check. Temporary status errors retry automatically. Addresses stay private except for the winning address, which is announced on the game page.
 
 The fee is entered in percent, with up to two decimal places. The prize and refunds round down to whole sats. The extension sends **2% of the collected registration fee** on the winning pot to lnbits@nostr.com after successful payout, rounded down to whole sats. For two tickets of 1,000 sats at 5%, the winner gets 1,900 sats and the contribution is 2 sats. The host chooses the random entropy for the draw. Player count is limited to 2–1,000 to bound the stored game. The fee must leave a positive refund.
 

@@ -216,7 +216,7 @@
         label="Your LNadress"
         class="q-mt-lg"
         type="text"
-        v-model="lnaddress" @keydown.enter.prevent="joinGame"
+        v-model="lnaddress" :disable="busy" @keydown.enter.prevent="joinGame"
         required
       ></q-input>
       <q-btn outline class="q-mt-lg" type="button" :loading="busy" @click="joinGame">Join Coinflip</q-btn>
