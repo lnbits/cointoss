@@ -32,7 +32,7 @@ interface host {
   random-id: func(request: random-id-request) -> random-id-response;
   record fetch-request { wallet-id: string, lnurl: string, amount: f64, fetch-only: bool }
   record pay-request { wallet-id: string, payment-request: string, max-sat: u64, description: string }
-  record payment { ok: bool, success: bool, pending: bool, payment-request: option<string>, payment-hash: option<string> }
+  record payment { ok: bool, amount-msat: u64, success: bool, pending: bool, payment-request: option<string>, payment-hash: option<string> }
   record refresh-request { wallet-id: string, checking-id: string }
   record refreshed { payment-hash: string, amount-msat: u64, success: bool, pending: bool }
   pay-lnurl: func(request: fetch-request) -> payment;

@@ -1,0 +1,41 @@
+body {
+  background: transparent !important;
+}
+.owner {
+  padding: 24px;
+}
+.wrap,
+.game {
+  overflow-wrap: anywhere;
+}
+.game {
+  top: max(0px, calc(50% - 24px));
+  transform: translate(-50%, max(-50%, calc(-50vh + 24px)));
+  max-height: 100vh;
+  overflow-y: auto;
+}
+.check {
+  font-size: min(30em, 60vw);
+}
+canvas {
+  max-width: 100%;
+  height: auto !important;
+}
+@media (max-width: 599px) {
+  .owner {
+    padding-inline: 16px;
+  }
+  .game {
+    padding: min(48px, 12.31vw);
+  }
+  .owner .row > .col {
+    min-width: 0;
+  }
+}
+.confetti {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100% !important;
+  pointer-events: none;
+}

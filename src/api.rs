@@ -70,10 +70,28 @@ pub fn paid(v: Value) -> Result {
 pub fn reconcile(v: Value) -> Result {
     let mut payout: Payout = get("payouts", key(&v, "id")?)?;
     let game: Game = get("games", &payout.game)?;
-    if payout.stage != Stage::Paid {
+    if !matches!(payout.stage, Stage::Paid | Stage::AwaitingInvoice) {
         refresh(&game, &mut payout)?;
     }
-    Ok(json!(payout))
+    // Return a private ticket to its owner so the public status route can
+    // resume an unsubmitted payment under the background grant. An authenticated
+    // export must never issue a payment using the owner's interactive authority.
+    if payout.stage == Stage::AwaitingInvoice
+        || (payout.stage == Stage::Paid && payout.id.starts_with("winner_"))
+    {
+        let hash = match payout.id.strip_prefix("refund_") {
+            Some(hash) => hash,
+            None => &game.players[game.winner.ok_or("Missing winner.")?].hash,
+        };
+        let ticket: Ticket = get("tickets", hash)?;
+        if ticket.game != game.id {
+            return Err("Unrelated payout.");
+        }
+        return Ok(
+            json!({"game":game.id,"resume":{"payment_hash":hash,"receipt":ticket.receipt,"settings_id":game.settings_id}}),
+        );
+    }
+    Ok(json!({"stage":payout.stage}))
 }
 
 fn process(mut game: Game, ticket: Ticket) -> Result {
@@ -121,7 +139,7 @@ fn process(mut game: Game, ticket: Ticket) -> Result {
 
 fn game(v: &Value) -> Result<Game> {
     let game: Game = get("games", key(v, "game")?)?;
-    if v["settings_id"] != game.settings_id {
+    if v.get("settings_id").unwrap_or(&v["settingsId"]) != &game.settings_id {
         return Err("Unknown game.");
     }
     Ok(game)

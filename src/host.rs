@@ -185,7 +185,7 @@ pub fn transfer(
     });
     payout.finish(
         result.payment_hash,
-        result.ok && result.success,
+        result.ok && result.success && result.amount_msat == amount * 1000,
         result.pending,
     );
     save("payouts", &key, &payout)?;
