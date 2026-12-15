@@ -10,9 +10,9 @@ Create a paid game, share a link and accept Lightning invoices for a fixed numbe
 
 ## Compatibility and installation
 
-Use [LNbits dev d6c8ec177a5409874459ceaccc9b675a5bf65cfd](https://github.com/lnbits/lnbits/commit/d6c8ec177a5409874459ceaccc9b675a5bf65cfd). The project version on that commit is 1.7.1. **The released v1.7.1 tag is incompatible.** The server must support synchronized exports, immutable invoice bindings and source-bound invoice status. No compatible stable minimum has been verified.
+Use [LNbits dev 2b9cbbbd4a6a179c1669b3efc7d209251c32fa5d](https://github.com/lnbits/lnbits/commit/2b9cbbbd4a6a179c1669b3efc7d209251c32fa5d). The project version on that commit is 1.7.1. **The released v1.7.1 tag is incompatible.** The server must support synchronized exports, immutable invoice bindings and source-bound invoice status. No compatible stable minimum has been verified.
 
-For a fresh installation on the specified build, use a WASM source referencing the verified cointoss-0.1.1.zip, its SHA-256 and the tagged config. Review the permissions in Extensions, install, activate and enable for your account. Existing Coinflip data is untouched. Development registry listing awaits a compatible core release.
+For a fresh installation on the specified build, use a WASM source referencing the verified cointoss-0.1.2.zip, its SHA-256 and the tagged config. Review the permissions in Extensions, install, activate and enable for your account. Existing Coinflip data is untouched. Development registry listing awaits a compatible core release.
 
 ## Configuration and payouts
 
@@ -25,6 +25,7 @@ The fee is entered in percent, with up to two decimal places. The prize and refu
 | Permission | Purpose |
 | --- | --- |
 | ext.storage.read, ext.storage.write | Owner-scoped settings, games, tickets and payout records |
+| `ext.storage.transaction` | Record admissions with winner or refund obligations and claim each outgoing invoice once. |
 | wallet.list | Select the receiving wallet |
 | wallet.create_invoice_public | Issue the game’s fixed invoice using its stored wallet |
 | wallet.invoice_status | Verify the ticket’s settlement, source and exact millisatoshi amount |

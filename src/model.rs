@@ -115,6 +115,23 @@ impl Game {
         self.players.push(entry.clone());
         Ok(false)
     }
+    pub fn obligation(&self, entry: &Entry, late: bool) -> Option<Payout> {
+        if late {
+            return Some(Payout::new(
+                self,
+                format!("refund_{}", entry.hash),
+                &entry.address,
+                net(self.buy_in, self.fee_bps),
+            ));
+        }
+        let winner = &self.players[self.winner?];
+        Some(Payout::new(
+            self,
+            format!("winner_{}", self.id),
+            &winner.address,
+            self.prizes().0,
+        ))
+    }
     pub fn verify(&self, ticket: &Ticket, event: &Value) -> Result<()> {
         if event["status"] != "success"
             || event["pending"] != false
@@ -176,6 +193,26 @@ pub struct Payout {
     pub stage: Stage,
 }
 impl Payout {
+    pub fn new(game: &Game, id: String, address: &str, amount: u64) -> Self {
+        Self {
+            id,
+            game: game.id.clone(),
+            address: address.to_owned(),
+            amount,
+            hash: None,
+            stage: Stage::AwaitingInvoice,
+        }
+    }
+    pub fn verify_obligation(&self, due: &Self) -> Result<()> {
+        if self.id != due.id
+            || self.game != due.game
+            || self.address != due.address
+            || self.amount != due.amount
+        {
+            return Err("Payout details changed.");
+        }
+        Ok(())
+    }
     pub fn start(&mut self, hash: String, msat: u64) -> Result<()> {
         if self.stage != Stage::AwaitingInvoice
             || msat != self.amount * 1000

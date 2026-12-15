@@ -165,3 +165,31 @@ fn only_confirmed_exact_invoices_admit_entries() {
         Pending
     );
 }
+
+#[test]
+fn reservations_bind_exact_winner_and_refund_across_replays() {
+    let mut g = game();
+    let first = entry("first");
+    let mut last = entry("last");
+    last.address = "other@example.org".into();
+    g.admit(&first, |_| Ok(0)).unwrap();
+    assert!(g.obligation(&first, false).is_none());
+    g.admit(&last, |_| Ok(0)).unwrap();
+    let mut winner = g.obligation(&last, false).unwrap();
+    assert_eq!(winner.address, first.address);
+    assert_eq!(winner.amount, 1900);
+    winner.start("1".repeat(64), 1_900_000).unwrap();
+    let replay = g.obligation(&first, false).unwrap();
+    winner.verify_obligation(&replay).unwrap();
+    assert!(winner.start("2".repeat(64), 1_900_000).is_err());
+    let mut refund = g.obligation(&entry("late"), true).unwrap();
+    assert_eq!(refund.id, "refund_late");
+    assert_eq!(refund.amount, 950);
+    assert!(winner.verify_obligation(&refund).is_err());
+    let original = refund.clone();
+    refund.address = last.address;
+    assert!(original.verify_obligation(&refund).is_err());
+    refund.address = original.address.clone();
+    refund.amount += 1;
+    assert!(original.verify_obligation(&refund).is_err());
+}

@@ -94,45 +94,33 @@ pub fn reconcile(v: Value) -> Result {
     Ok(json!({"stage":payout.stage}))
 }
 
-fn process(mut game: Game, ticket: Ticket) -> Result {
+fn process(game: Game, ticket: Ticket) -> Result {
     match settlement(&game, &ticket) {
         InvoiceState::Pending => return Ok(json!({"status":"pending"})),
         InvoiceState::Failed => return Ok(json!({"status":"failed"})),
         InvoiceState::Paid => (),
     }
     let entry = ticket.entry;
-    let late = game.admit(&entry, random)?;
-    if late {
-        let state = transfer(
-            &game,
-            format!("refund_{}", entry.hash),
-            &entry.address,
-            net(game.buy_in, game.fee_bps),
-            "Refund. Coinflip game was full.",
-        )?;
-        return Ok(json!({"status":"refund","payment":state}));
-    }
-    save("games", &game.id, &game)?;
-    let Some(index) = game.winner else {
+    let (game, late, due) = admit(&game, &entry)?;
+    let Some(payout) = due else {
         return Ok(json!({"status":"paid"}));
     };
-    let winner = &game.players[index];
-    let (amount, tribute) = game.prizes();
-    let state = transfer(
-        &game,
-        format!("winner_{}", game.id),
-        &winner.address,
-        amount,
-        "You flipping won the coinflip!",
-    )?;
+    if late {
+        let state = transfer(&game, payout, "Refund. Coinflip game was full.")?;
+        return Ok(json!({"status":"refund","payment":state}));
+    }
+    let winner = &game.players[game.winner.ok_or("Missing winner.")?];
+    let state = transfer(&game, payout, "You flipping won the coinflip!")?;
+    let (_, tribute) = game.prizes();
     if state == Stage::Paid && tribute > 0 {
-        transfer(
+        let due = Payout::new(
             &game,
             format!("tribute_{}", game.id),
             "lnbits@nostr.com",
             tribute,
-            "Tribute to support LNbits",
-        )?;
+        );
+        let payout = transaction(|tx| reserve(tx, due))?;
+        transfer(&game, payout, "Tribute to support LNbits")?;
     }
     Ok(
         json!({"status":if entry.hash==winner.hash{"won"}else{"lost"},"winner":winner.address,"payment":state}),
