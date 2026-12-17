@@ -10,9 +10,9 @@ Create a paid game, share a link and accept Lightning invoices for a fixed numbe
 
 ## Compatibility and installation
 
-Use [LNbits dev 2b9cbbbd4a6a179c1669b3efc7d209251c32fa5d](https://github.com/lnbits/lnbits/commit/2b9cbbbd4a6a179c1669b3efc7d209251c32fa5d). The project version on that commit is 1.7.1. **The released v1.7.1 tag is incompatible.** The server must support synchronized exports, immutable invoice bindings and source-bound invoice status. No compatible stable minimum has been verified.
+**Requires LNbits 1.8.0-rc1 or later.** Verified against [LNbits core b8e160f74de0118bc2e0e25f7b905000c059d0a8](https://github.com/lnbits/lnbits/commit/b8e160f74de0118bc2e0e25f7b905000c059d0a8). This extension uses core support for transactional game records and payment status checks.
 
-For a fresh installation on the specified build, use a WASM source referencing the verified cointoss-0.1.2.zip, its SHA-256 and the tagged config. Review the permissions in Extensions, install, activate and enable for your account. Existing Coinflip data is untouched. Development registry listing awaits a compatible core release.
+For a fresh installation on the specified build, use a WASM source referencing the verified cointoss-0.1.3.zip, its SHA-256 and the tagged config. Review the permissions in Extensions, install, activate and enable for your account. Existing Coinflip data is untouched. Development registry listing awaits a compatible core release.
 
 ## Configuration and payouts
 
